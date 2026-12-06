@@ -39,7 +39,7 @@ a{color:var(--acc)}
 <body>
 <main>
   <h1>پرامپت‌ساز</h1>
-  <p class="sub">یک جمله بنویس، یک پرامپت حرفه‌ای تحویل بگیر. بدون نیاز به اینترنت.</p>
+  <p class="sub">یک جمله بنویس، یک پرامپت حرفه‌ای رایگان تحویل بگیر. بدون نیاز به اینترنت.</p>
 
   <section class="box">
     <label for="idea">ایده‌ات را در یک جمله بنویس</label>
@@ -49,17 +49,12 @@ a{color:var(--acc)}
   </section>
 
   <section class="box hidden" id="result">
-    <div class="locked" id="lockWrap"><div class="prompt" id="pv"></div></div>
-    <div class="price"><span>قیمت این پرامپت</span><span id="priceTxt"></span></div>
-    <button class="btn" id="pay">پرداخت و دریافت پرامپت کامل</button>
-    <p class="note" id="payNote"></p>
-    <div class="hidden" id="done">
-      <button class="btn" id="copy">کپی پرامپت</button>
-    </div>
+    <div class="prompt" id="pv"></div>
+    <button class="btn" id="copy" style="margin-top:12px">کپی پرامپت</button>
   </section>
 
   <section class="box hidden" id="histBox">
-    <strong>پرامپت‌های خریداری‌شده</strong>
+    <strong>پرامپت‌های قبلی</strong>
     <div id="hist"></div>
   </section>
 
@@ -68,11 +63,6 @@ a{color:var(--acc)}
 <div id="toast" role="status"></div>
 
 <script>
-/* ===== تنظیمات ===== */
-var PRICE = 5000;               // تومان
-var SKU = "single_prompt";      // شناسهٔ محصول مصرفی در پنل مایکت
-var DEBUG = true;               // ⚠️ قبل از انتشار روی false بگذارید (حالت آزمایشی پرداخت)
-
 /* ===== قالب‌ها ===== */
 var TYPES = {
   write:{n:"نوشتن",k:/متن|بنویس|مقاله|پست|کپشن|داستان|ایمیل|تبلیغ/,
@@ -101,7 +91,7 @@ var TYPES = {
     fmt:"توضیح کوتاه، مثال، تمرین، پاسخ‌نامه",
     rules:["از اصطلاح تخصصی بدون توضیح استفاده نکن","هر بخش کوتاه باشد","در پایان خلاصهٔ سه‌خطی بده"]}
 };
-var type = "auto", last = null, state = {paid:false};
+var type = "auto", last = null;
 
 /* ===== ابزارها ===== */
 function $(id){return document.getElementById(id)}
@@ -120,9 +110,6 @@ function save(a){try{localStorage.setItem("hist",JSON.stringify(a))}catch(e){}}
     b.onclick=function(){type=it[0];[].forEach.call(c.children,function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")};
     c.appendChild(b);
   });
-  $("priceTxt").textContent=fa(PRICE.toLocaleString("en-US"))+" تومان";
-  $("payNote").textContent=DEBUG?"حالت آزمایشی: پرداخت شبیه‌سازی می‌شود.":"پرداخت از طریق درگاه امن مایکت انجام می‌شود.";
-  if(DEBUG)$("payNote").className="note warn";
   renderHist();
 })();
 
@@ -146,35 +133,11 @@ $("gen").onclick=function(){
   if(idea.length<4){toast("لطفاً ایده‌ات را کامل‌تر بنویس");return}
   var t=type==="auto"?detect(idea):type;
   last={idea:idea,type:t,text:build(idea,t)};
-  state.paid=false;
-  var lines=last.text.split("\n");
-  $("pv").innerHTML="";
-  var a=document.createElement("div");a.textContent=lines.slice(0,3).join("\n");a.className="prompt";
-  var b=document.createElement("div");b.textContent=lines.slice(3).join("\n");b.className="prompt blur";
-  $("pv").appendChild(a);$("pv").appendChild(b);
-  $("lockWrap").className="locked";
+  $("pv").textContent=last.text;
   $("result").className="box";
-  $("pay").className="btn";$("done").className="hidden";
+  var h=load();h.unshift({idea:last.idea,type:t,text:last.text,t:Date.now()});save(h.slice(0,50));
+  renderHist();
   $("result").scrollIntoView({behavior:"smooth"});
-};
-
-function unlock(){
-  if(!last||state.paid)return;
-  state.paid=true;
-  $("pv").innerHTML="";
-  var d=document.createElement("div");d.className="prompt";d.textContent=last.text;$("pv").appendChild(d);
-  $("lockWrap").className="";
-  $("pay").className="btn hidden";$("done").className="";
-  var h=load();h.unshift({idea:last.idea,type:last.type,text:last.text,t:Date.now()});save(h.slice(0,50));
-  renderHist();toast("پرداخت موفق بود");
-}
-/* نسخهٔ بومی (APK) پس از خرید موفق این تابع را صدا می‌زند */
-window.onPurchaseSuccess=unlock;
-
-$("pay").onclick=function(){
-  if(window.Android&&typeof window.Android.purchase==="function"){window.Android.purchase(SKU);return}
-  if(DEBUG){unlock();return}
-  toast("پرداخت فقط در نسخهٔ نصب‌شده از مایکت فعال است");
 };
 $("copy").onclick=function(){copyText(last.text)};
 function copyText(t){
